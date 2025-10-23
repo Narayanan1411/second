@@ -1,0 +1,59 @@
+# This file must be saved as: .github/workflows/main.yml
+
+name: 'ML Model Training and Release'
+
+# 1. Trigger the workflow on a push to the 'main' branch
+on:
+  push:
+    branches:
+      - main
+      - master # Include master just in case
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    
+    # 2. Give the job permission to create a release
+    permissions:
+      contents: write
+
+    steps:
+      # 3. Check out your repository code
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      # 4. Set up Python
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'
+
+      # 5. Install Python dependencies
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      
+      # 6. Run the training and profiling script
+      # This will create the 'model/' directory with 'model.joblib'
+      # and 'training_stats.txt'
+      - name: Run Training and Profiling
+        run: python train.py
+
+      # 7. Package the results into a zip file
+      - name: Package artifacts
+        run: |
+          zip -r release-artifacts.zip model
+          
+      # 8. Create a new GitHub Release
+      # This action automatically creates a new release and uploads
+      # the specified files (our zip file).
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          # Use the GitHub run number to create a unique version tag
+          tag_name: "v${{ github.run_number }}"
+          name: "Model Release ${{ github.run_number }}"
+          body: "Automated model training and profiling report."
+          files: "release-artifacts.zip"
+
